@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "io.github.shaliuxin.solidcraft.hmos",
     "vendor": "solidcraft-hmos",
-    "versionCode": 51002,
-    "versionName": "0.51.2",
+    "versionCode": 52000,
+    "versionName": "0.52.0",
     "icon": "$media:app_icon",
     "label": "$string:app_name"
   }

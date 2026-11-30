@@ -178,10 +178,10 @@ impl GpuRender {
             device: self.device.clone(),
             queue: self.queue.clone(),
             target_format: self.config.format,
-            msaa_samples: 1,
-            msaa_supported: vec![1],
+            // 0.52.0 的 egui-wgpu 0.37 起 RenderState 不再带 msaa_samples / msaa_supported /
+            // device_lost 字段（MSAA 配置已移入 WgpuConfiguration，DeviceLost 类型删除），
+            // 这里只填新版保留的 7 个字段。
             renderer: self.renderer.clone(),
-            device_lost: egui_wgpu::DeviceLost::default(),
         }
     }
 
