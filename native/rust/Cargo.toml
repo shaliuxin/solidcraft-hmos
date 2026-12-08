@@ -11,8 +11,9 @@ crate-type = ["staticlib"]
 
 [dependencies]
 solidcraft-ui-egui = { path = "../../../solidcraft/crates/ui-egui" }
-# 0.40 起 system_language() 从 ui-egui::i18n 迁到 ui-text crate（locale.rs 用于选 CJK 字体）。
-solidcraft-ui-text = { path = "../../../solidcraft/crates/ui-text" }
+# 注：locale.rs 曾直接依赖 solidcraft-ui-text 调 system_language() 选 CJK 字体面，但那是 catalog
+# 安装前的英文占位（繁体设备会错挑 SC 面）。现改为按系统 locale tag 直判繁简（见 locale.rs::cjk_face），
+# 不再需要该直接依赖；ui-text 仍经 ui-egui 传递引入，无需在此声明。
 # SMLib 自 0.40 起改为纯 Rust 的 solidcore（vendored 本地 path 依赖 solidcore/crates/solidcore，
 # 由 solidcraft-smlib 引入，全仓无 git 依赖），已默认编入引擎（kernel -> smlib），
 # 不再需要独立 feature，也不再需要 C++ 交叉编译。

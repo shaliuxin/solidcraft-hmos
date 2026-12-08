@@ -21,11 +21,32 @@ const ARABIC_NAME: &str = "NotoSansArabic-Regular.ttf";
 /// 鸿蒙系统字体目录。
 const SYSTEM_FONTS: &str = "/system/fonts";
 
-/// 按界面语言挑 CJK 面。鸿蒙没有日/韩专用面，非繁体一律用 SC（含全部常用汉字）。
-fn cjk_face(language: &str) -> &'static str {
-    match language {
-        "zh-TW" => "HarmonyOS_Sans_TC.ttf",
-        _ => "HarmonyOS_Sans_SC.ttf",
+/// 按系统 locale tag 直判繁简，挑 CJK 面。鸿蒙没有日/韩专用面，非繁体一律用 SC（含全部常用汉字）。
+///
+/// 不走 `solidcraft_ui_text::system_language()`：它是进程级 `OnceLock`，且在消息目录 `install`
+/// 之前读只会拿到英文占位 `"en"`（`INSTALLED` 未置位时早退），繁体设备（zh-TW / zh-Hant）会因此
+/// 错挑 SC 面。这里直接解析 tag——script 子标签 `Hant` → 繁面，无 script 时按 region `TW/HK/MO` →
+/// 繁面——判定口径与上游 `chinese_catalog` 一致，且不依赖目录安装时机。
+fn cjk_face(tag: Option<&str>) -> &'static str {
+    const TRADITIONAL: &str = "HarmonyOS_Sans_TC.ttf";
+    const SIMPLIFIED: &str = "HarmonyOS_Sans_SC.ttf";
+    let Some(tag) = tag else {
+        return SIMPLIFIED;
+    };
+    let mut parts = tag.split('-');
+    if !parts.next().is_some_and(|base| base.eq_ignore_ascii_case("zh")) {
+        return SIMPLIFIED;
+    }
+    let rest: Vec<&str> = parts.collect();
+    // script 子标签（4 字母，如 Hant/Hans）优先于 region。
+    let traditional = match rest.iter().find(|part| part.len() == 4) {
+        Some(script) => script.eq_ignore_ascii_case("Hant"),
+        None => rest.iter().any(|part| ["TW", "HK", "MO"].iter().any(|region| part.eq_ignore_ascii_case(region))),
+    };
+    if traditional {
+        TRADITIONAL
+    } else {
+        SIMPLIFIED
     }
 }
 
@@ -37,8 +58,9 @@ fn system_tag(locale: &str, language: &str) -> Option<String> {
 
 /// 在 `sc_init` 里、任何 UI 与字体读取之前调用一次。
 ///
-/// 顺序是有意义的：先写环境变量，再让 `i18n::system_language()` 首次求值（它是进程级
-/// `OnceLock`，第一次读到什么就固定什么）。
+/// 顺序是有意义的：先把系统 locale 写进 `LANG` 环境变量（上游 `sys-locale` 据此读），再用它挑 CJK
+/// 字体面。挑面走 [`cjk_face`] 对 tag 直判繁简，不经过 `system_language()`——后者在消息目录 `install`
+/// 之前读只会得到英文占位，繁体设备会错挑 SC 面。
 pub fn install(files_dir: &str, locale: &str, language: &str) {
     let tag = system_tag(locale, language);
     if let Some(tag) = &tag {
@@ -49,12 +71,12 @@ pub fn install(files_dir: &str, locale: &str, language: &str) {
         }
         std::env::set_var("LANG", tag);
     }
-    let ui_language = solidcraft_ui_text::system_language();
+    // 挑 CJK 面改用 tag 直判繁简，绕开 system_language() 在目录安装前的英文占位（否则繁体错挑 SC 面）。
+    let cjk = cjk_face(tag.as_deref());
     let dir = Path::new(files_dir).join("system-fonts");
-    let cjk = cjk_face(ui_language);
     match stage_fonts(&dir, cjk) {
-        Some(dir) => log::info!("locale: tag={tag:?} ui={ui_language:?} cjk={cjk} fonts={}", dir.display()),
-        None => log::warn!("locale: tag={tag:?} ui={ui_language:?} no system CJK face {cjk}"),
+        Some(dir) => log::info!("locale: tag={tag:?} cjk={cjk} fonts={}", dir.display()),
+        None => log::warn!("locale: tag={tag:?} no system CJK face {cjk}"),
     }
 }
 

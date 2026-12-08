@@ -6155,7 +6155,6 @@ dependencies = [
  "serde_json",
  "solidcraft-engine",
  "solidcraft-ui-egui",
- "solidcraft-ui-text",
  "wgpu",
 ]
 
