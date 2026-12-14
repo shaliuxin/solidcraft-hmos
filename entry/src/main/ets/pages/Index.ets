@@ -69,9 +69,18 @@ struct Index {
   private imeController: inputMethod.InputMethodController | undefined = undefined;
   private imeAttached: boolean = false;
   private imeShown: boolean = false;
+  // 软键盘面板真实显隐（sendKeyboardStatus SHOW/HIDE）。硬件字符键转发判据用它而非
+  // imeShown：attach 成功即置 imeShown=true 与面板是否真弹出无关（桌面形态常态不弹）。
+  private imePanelShown: boolean = false;
   private imeInComposition: boolean = false;
   private imeBound: boolean = false;
   private imeWanted: boolean = false;
+  // 系统侧软键盘被抢自愈计数：系统对话框等抢焦点时 inputmethod_service 会 RemoveClientInfo
+  // 移除本应用 client，此后软键盘提交全部落空；egui 焦点不变 => Rust 不再发 'ime show'
+  // => 永不重 attach。判据：应用主动收起会先置 imeWanted=false，故 HIDE 且 imeWanted=true
+  // 必为系统侧被抢 => scheduleImeHeal 重走 attach 链；连续 4 次封顶防焦点震荡循环。
+  private imeHealTries: number = 0;
+  private imeHealPending: boolean = false;
   // 硬件键盘修饰键状态：IME 锚点持焦期间 onKeyEvent 会截获硬件事件；修饰键自身
   // 不产生文本，需要自行跟踪。键码取自 SDK 官方头文件
   // multimodalinput/oh_key_code.h：CTRL=2072/2073、SHIFT=2047/2048、ALT=2045/2046。
@@ -225,6 +234,7 @@ struct Index {
         // 上屏即必然结束组合：在此复位标志。防止英文/直上屏路径未触发 finishTextPreview 时
         // imeInComposition 卡在 true，导致后续 deleteLeft 被永久抑制（搜索框退格失效根因）。
         this.imeInComposition = false;
+        this.imeHealTries = 0;
         console.info(`SolidCraft IME insertText commit len=${text.length}`);
         this.sendIme('commit', text);
       });
@@ -245,6 +255,11 @@ struct Index {
       controller.on('sendFunctionKey', (_key: inputMethod.FunctionKey): void => { this.sendIme('enter', ''); });
       controller.on('sendKeyboardStatus', (status: inputMethod.KeyboardStatus): void => {
         this.imeShown = (status === inputMethod.KeyboardStatus.SHOW);
+        this.imePanelShown = (status === inputMethod.KeyboardStatus.SHOW);
+        // 系统侧被抢自愈：HIDE 且应用仍想要键盘 => 系统把 client 移除/键盘强收 => 重 attach。
+        if (!this.imeShown && this.imeWanted) {
+          this.scheduleImeHeal();
+        }
       });
       this.imeBound = true;
       console.info('SolidCraft IME listeners bound');
@@ -306,7 +321,36 @@ struct Index {
       }
       this.imeAttached = false;
       this.imeShown = false;
+      this.imePanelShown = false;
     }
+  }
+
+  // 系统侧软键盘被抢后自愈：重走「锚点获焦 → attach → 弹面板」链。仅由
+  // sendKeyboardStatus=HIDE 且 imeWanted=true 触发（应用主动收起不会命中该判据）；
+  // 连续 4 次封顶防焦点震荡循环，用户真实上屏（insertText）时计数归零。
+  private scheduleImeHeal(): void {
+    if (this.imeHealTries >= 4 || this.imeHealPending || !this.alive) {
+      return;
+    }
+    this.imeHealPending = true;
+    this.imeHealTries++;
+    setTimeout(() => {
+      this.imeHealPending = false;
+      console.warn(`SolidCraft IME heal: keyboard hidden by system while wanted, re-attach (try ${this.imeHealTries})`);
+      this.setImeKeyboard(true);
+    }, 250);
+  }
+
+  // OHOS keycode → 字符：字母 A-Z=2017-2042 连续、数字 0-9=2000-2009 连续、空格=2050。
+  // 大小写由 this.keyShift 决定（shift 键事件先于字符键到达 onKeyEvent）。
+  private hwKeyChar(keyCode: number): string {
+    if (keyCode >= 2017 && keyCode <= 2042) {
+      const c: string = String.fromCharCode(keyCode - 2017 + 97);
+      return this.keyShift ? c.toUpperCase() : c;
+    }
+    if (keyCode >= 2000 && keyCode <= 2009) { return String.fromCharCode(keyCode); }
+    if (keyCode === 2050) { return ' '; }
+    return '';
   }
 
   private imeTextConfig(): inputMethod.TextConfig {
@@ -437,12 +481,24 @@ struct Index {
       }
       // 隐藏的 IME 锚点：输入法框架只认「获得焦点的编辑组件」为可输入位置，
       // attach 前必须先聚焦它（官方自定义编辑框方案）。
-      Text('')
+      // 必须是 TextInput（可编辑组件）而非 Text：框架按「获焦节点是否编辑组件」
+      // 决定 needKB——桌面形态下 Text 锚点被判 notNeedKB，软键盘面板永不自动弹出
+      // （2026-12-14 用户实测「所有输入框无法输入」根因之一）。
+      TextInput({ text: '' })
         .id('solidcraft-ime-anchor')
         .focusable(true)
+        .type(InputType.Normal)
         .width(1).height(1)
         .opacity(0)
         .hitTestBehavior(HitTestMode.None)
+        // 窗口夺回焦点时框架会把焦点拉回锚点（AceFocus WinFocusMove onBlur→onFocus）。
+        // 系统侧被抢自愈的第二触发点：此刻若「应用想要键盘但键盘未显示」再自愈一次，
+        // 覆盖抢焦点发生在后台、status HIDE 自愈未能弹出面板的情形。
+        .onFocus((): void => {
+          // 锚点每次获焦都重置自愈计数：封顶只应拦「连续无效自愈」，不应永久熄灭。
+          this.imeHealTries = 0;
+          if (this.alive && this.imeWanted && !this.imeShown) { this.scheduleImeHeal(); }
+        })
         .onKeyEvent((event: KeyEvent): boolean => {
           // 锚点持焦期间（输入法绑定中），硬件键盘事件派发到此处。只拦截
           // Backspace(2055)/ForwardDel(2071) 并转发给 native（native 已映射为
@@ -460,6 +516,25 @@ struct Index {
             }));
             return true;
           }
+          // 硬件/远程键盘字符键（含 TwinDesk 转发的 PC 敲键）：软键盘面板未显示时
+          // 这是字符到达应用的唯一路径，转发并消费（return true）——否则字符被
+          // 默认行为写进本不可见锚点或静默丢弃（2026-12-14 用户实测根因之一）。
+          // 面板已真实显示（imePanelShown=true）时字符走 IME 引擎 insertText/组合
+          // 路径，此处不重复转发，避免双输入；面板未显示时本转发是唯一字符通路。
+          if (down && !this.imePanelShown) {
+            // keyText 对注入/外置按键为空（2026-12-14 真机实证），改用 keycode 连续
+            // 区间主映射：A-Z=2017-2042、0-9=2000-2009、空格=2050；keyText 仅兜底。
+            let ch: string = this.hwKeyChar(event.keyCode);
+            if (ch.length === 0) {
+              const kt: string = event.keyText;
+              if (kt.length === 1 && kt.charCodeAt(0) >= 32) { ch = kt; }
+            }
+            if (ch.length > 0) {
+              console.info(`SolidCraft IME hw key commit code=${event.keyCode} ch=${JSON.stringify(ch)}`);
+              this.sendIme('commit', ch);
+              return true;
+            }
+          }
           return false;
         })
         .onBlur((): void => {
@@ -468,6 +543,7 @@ struct Index {
           if (this.imeAttached) {
             this.imeAttached = false;
             this.imeShown = false;
+            this.imePanelShown = false;
             console.info('SolidCraft IME anchor blurred, binding reset');
           }
         })

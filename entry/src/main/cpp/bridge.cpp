@@ -20,6 +20,169 @@
 #include <sys/mman.h>
 #include <unistd.h>
 
+// =============================================================================
+// TLS key pool interposer — fix for "fatal runtime error: out of TLS keys, aborting"
+// -----------------------------------------------------------------------------
+// 根因：OHOS 的 musl 系 libc 把进程级 pthread_key_t 池固定为 PTHREAD_KEYS_MAX
+// （默认 128，编译期写死在 libc 里，无法运行时调大）。Rust std 的 thread_local!
+// 每静态量经 pthread_key_create() 占一个 key（library/std/src/sys/thread_local/
+// key/unix.rs：EAGAIN => rtabort!("out of TLS keys")）。SolidCraft 依赖树
+// （tokio/winit/scoped-tls/wasmtime/cadmpeg-ir…）的 thread_local 总量超过 128，
+// 池耗尽即整进程 SIGABRT——下拉列表点击闪退、搜索框输入异常皆源于此。
+// rust-lang/rust#147590 确认 aarch64-unknown-linux-ohos 自 rustc 1.90 起中招，
+// 上游无开关；Termux 同病（termux/termux-packages#26682）。
+//
+// 修法：在本编译单元定义 pthread key API 四件套。libsolidcraft.so 同时链接 Rust
+// 静态库，.so 内部（std 及全部依赖）的引用在静态链接期即绑定到这里的定义；
+// hidden 可见性使四件套不进动态符号表——系统库继续用 musl 真池，零外溢。
+// 自有池 kTlsPoolMax=1024 槽。
+//
+// !! 每线程值存储刻意不用编译器 TLS !! NDK clang 对 aarch64-unknown-linux-ohos
+// 把 thread_local/__thread 编译成 emutls 调用（实测 nm 见 U __emutls_get_address，
+// -ftls-model 无效），而 emutls 内部依赖 pthread_getspecific/setspecific 存每线程值。
+// 拦截层若用编译器 TLS 存自身值，会与 emutls 形成无限递归（拦截层 -> emutls ->
+// pthread_getspecific -> 拦截层 -> …）栈溢出 SIGSEGV（2026-12-13 实测）。
+// 故每线程值改用 pthread_self() 键控的手动 map：musl 的 pthread_self 读线程指针
+// 寄存器，不经 key API，无递归。详见 tls_pool 命名空间。
+//
+// 与 musl 真池的已知语义差异：
+// 1) 本池的 key 在线程退出时不调析构（值按线程死亡泄漏；线程池以长生命周期为主，
+//    泄漏有界、无碍）；
+// 2) pthread_getspecific/setspecific 每次取全局互斥锁（有跨线程争用，正确性优先）；
+// 3) 若 musl 复用 pthread_t 值可能读到陈旧条目（需线程退出+值复用，概率极低）。
+// =============================================================================
+#include <pthread.h>
+#include <errno.h>
+#include <dlfcn.h>
+
+namespace tls_pool {
+constexpr size_t kTlsPoolMax = 1024;
+
+// ---- key 槽登记表（进程级普通全局量；刻意不用编译器 TLS，原因见文件头注释）----
+std::atomic<unsigned> g_slot_used[kTlsPoolMax];      // 槽位占用位图
+std::atomic<void*> g_slot_dtor[kTlsPoolMax];         // 析构函数登记表（诊断/预留）
+std::atomic<unsigned long long> g_created{0};         // 累计创建数（hilog 观测应用真实用量）
+std::atomic<unsigned long long> g_exhausted{0};      // 池耗尽计数
+std::mutex g_slot_mtx;
+
+// ---- 每线程值存储 ----
+// 主路径用「meta-key」法：经 dlsym(RTLD_DEFAULT) 取 musl 真 pthread 函数，创建一个
+// 真 key g_meta_key，让真 musl 管理每线程 ThreadValues* 的生命周期——真 musl 把 key
+// 值绑定线程结构体生命周期（新线程必读 NULL，线程退出值随结构体消失）。这与按
+// pthread_self() 键控的手动 map 有本质区别：后者在 musl 复用 pthread_t 值（线程结构体
+// 地址）时会留下陈旧条目，使 std set_current() 误判 CURRENT「已设置」而 abort
+// （2026-12-13 实测 "current thread handle already set during thread spawn"）。
+// 后备路径为 pthread_self() 键控 map（仅 dlsym/meta_key 不可用时）。
+struct ThreadValues {
+    void* values[kTlsPoolMax];
+};
+
+// musl 真 API（dlsym(RTLD_DEFAULT) 解析；RTLD_NEXT 实测在本设备返回 NULL）
+using KeyCreateFn = int (*)(pthread_key_t*, void (*)(void*));
+using GetspecificFn = void* (*)(pthread_key_t);
+using SetspecificFn = int (*)(pthread_key_t, const void*);
+std::once_flag g_real_once;
+KeyCreateFn g_real_key_create = nullptr;
+GetspecificFn g_real_get = nullptr;
+SetspecificFn g_real_set = nullptr;
+pthread_key_t g_meta_key = 0;
+bool g_meta_ready = false;
+
+void init_real_api() {
+    std::call_once(g_real_once, [] {
+        g_real_key_create = reinterpret_cast<KeyCreateFn>(dlsym(RTLD_DEFAULT, "pthread_key_create"));
+        g_real_get = reinterpret_cast<GetspecificFn>(dlsym(RTLD_DEFAULT, "pthread_getspecific"));
+        g_real_set = reinterpret_cast<SetspecificFn>(dlsym(RTLD_DEFAULT, "pthread_setspecific"));
+        if (g_real_key_create && g_real_get && g_real_set) {
+            g_meta_ready = (g_real_key_create(&g_meta_key, nullptr) == 0);
+        }
+        OH_LOG_Print(LOG_APP, LOG_INFO, 0xD001, "SolidCraft",
+            "TLSPOOL: real api create=%{public}s get=%{public}s set=%{public}s meta_key=%{public}u ready=%{public}s",
+            g_real_key_create ? "OK" : "NULL", g_real_get ? "OK" : "NULL",
+            g_real_set ? "OK" : "NULL", g_meta_key, g_meta_ready ? "YES" : "NO");
+    });
+}
+
+// 后备路径：pthread_self() 键控 map（有 pthread_t 复用陈旧条目风险，仅 meta_key 不可用时用）
+std::mutex g_tv_mtx;
+std::map<uintptr_t, ThreadValues*> g_thread_values;
+
+ThreadValues* values_for_calling_thread() {
+    init_real_api();
+    if (g_meta_ready) {
+        // 主路径：真 musl 管理每线程 ThreadValues*（新线程必为 NULL，无陈旧问题）
+        ThreadValues* tv = static_cast<ThreadValues*>(g_real_get(g_meta_key));
+        if (tv == nullptr) {
+            tv = new ThreadValues();  // 值初始化：全零
+            g_real_set(g_meta_key, tv);
+        }
+        return tv;
+    }
+    // 后备路径
+    const uintptr_t self = static_cast<uintptr_t>(pthread_self());
+    std::lock_guard<std::mutex> lk(g_tv_mtx);
+    auto it = g_thread_values.find(self);
+    if (it != g_thread_values.end()) return it->second;
+    ThreadValues* tv = new ThreadValues();
+    g_thread_values.emplace(self, tv);
+    return tv;
+}
+
+void self_test_once() { init_real_api(); }
+} // namespace tls_pool
+
+extern "C" {
+__attribute__((visibility("hidden")))
+int pthread_key_create(pthread_key_t* key, void (*dtor)(void*)) {
+    std::lock_guard<std::mutex> lk(tls_pool::g_slot_mtx);
+    for (size_t i = 0; i < tls_pool::kTlsPoolMax; i++) {
+        unsigned expected = 0;
+        if (tls_pool::g_slot_used[i].compare_exchange_strong(expected, 1u, std::memory_order_acq_rel)) {
+            tls_pool::g_slot_dtor[i].store(reinterpret_cast<void*>(dtor), std::memory_order_release);
+            *key = static_cast<pthread_key_t>(i);
+            unsigned long long n = tls_pool::g_created.fetch_add(1, std::memory_order_relaxed) + 1;
+            if (n <= 5 || (n & 31) == 0) {
+                OH_LOG_Print(LOG_APP, LOG_INFO, 0xD001, "SolidCraft",
+                    "TLSPOOL: key #%{public}llu created (pool max %{public}llu)", n,
+                    static_cast<unsigned long long>(tls_pool::kTlsPoolMax));
+            }
+            tls_pool::self_test_once();
+            return 0;
+        }
+    }
+    tls_pool::g_exhausted.fetch_add(1, std::memory_order_relaxed);
+    OH_LOG_Print(LOG_APP, LOG_ERROR, 0xD001, "SolidCraft",
+        "TLSPOOL: pool EXHAUSTED at %{public}llu keys",
+        static_cast<unsigned long long>(tls_pool::kTlsPoolMax));
+    return EAGAIN;
+}
+
+__attribute__((visibility("hidden")))
+void* pthread_getspecific(pthread_key_t key) {
+    const size_t k = static_cast<size_t>(static_cast<uintptr_t>(key));
+    if (k >= tls_pool::kTlsPoolMax) return nullptr; // 兜底：非本池签发的 key 不认
+    return tls_pool::values_for_calling_thread()->values[k];
+}
+
+__attribute__((visibility("hidden")))
+int pthread_setspecific(pthread_key_t key, const void* value) {
+    const size_t k = static_cast<size_t>(static_cast<uintptr_t>(key));
+    if (k >= tls_pool::kTlsPoolMax) return EINVAL;
+    tls_pool::values_for_calling_thread()->values[k] = const_cast<void*>(value);
+    return 0;
+}
+
+__attribute__((visibility("hidden")))
+int pthread_key_delete(pthread_key_t key) {
+    const size_t k = static_cast<size_t>(static_cast<uintptr_t>(key));
+    if (k < tls_pool::kTlsPoolMax && tls_pool::g_slot_used[k].exchange(0u) == 1u) {
+        tls_pool::g_slot_dtor[k].store(nullptr, std::memory_order_release);
+        return 0;
+    }
+    return EINVAL;
+}
+} // extern "C"
+
 // Called exclusively on the Rust render worker, after the surface is created/configured.
 // Read back the declaration so the editor never emits P3 into an untagged surface.
 extern "C" int32_t sc_set_window_color_space(void* window, bool p3) {

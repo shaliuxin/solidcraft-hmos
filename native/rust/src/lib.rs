@@ -179,12 +179,55 @@ pub unsafe extern "C" fn sc_init(ptr: *const u8, len: usize, notify: bridge::Not
     bridge::init(notify);
     #[cfg(target_env = "ohos")]
     glog::install();
+    // 诊断：把 panic 的 payload 与源码位置写进 hilog（stderr 在 OHOS 应用进程内不可见）。
+    std::panic::set_hook(Box::new(|info| {
+        let loc = info
+            .location()
+            .map(|l| format!("{}:{}:{}", l.file(), l.line(), l.column()))
+            .unwrap_or_else(|| "<unknown>".to_string());
+        let payload = info.payload();
+        let msg = payload
+            .downcast_ref::<&str>()
+            .map(|s| (*s).to_string())
+            .or_else(|| payload.downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "<non-string payload>".to_string());
+        log::error!(
+            "PANIC-HOOK thread={:?} location={} message={}",
+            std::thread::current().name(),
+            loc,
+            msg
+        );
+    }));
     // 必须在 UI 创建之前：上游的 "system" 语言偏好在首次求值时读环境变量，进程内只读一次。
     locale::install(&config.files, &config.system_locale, &config.language);
     if !config.system_theme.is_empty() {
         let dark = config.system_theme.eq_ignore_ascii_case("dark");
         SYSTEM_THEME_TOKEN.store(if dark { 1 } else { -1 }, Ordering::Release);
         appearance::set_dark(dark);
+    }
+    // 诊断：C 层 abort 消息走 stderr（hilog 不可见）。先把上一次运行的捕获读回 hilog，
+    // 再把本进程的 stderr 重定向到沙箱文件追加捕获。
+    let stderr_path = std::path::Path::new(&config.files).join("stderr_capture.log");
+    if let Ok(prev) = std::fs::read_to_string(&stderr_path) {
+        let trimmed = prev.trim();
+        if !trimmed.is_empty() {
+            log::error!("STDERR-CAPTURE(prev-run): {}", trimmed);
+        }
+        let _ = std::fs::write(&stderr_path, b"");
+    }
+    #[cfg(unix)]
+    unsafe {
+        use std::os::unix::io::AsRawFd;
+        extern "C" {
+            fn dup2(old: i32, new: i32) -> i32;
+        }
+        if let Ok(f) = std::fs::OpenOptions::new().create(true).append(true).open(&stderr_path) {
+            let fd = f.as_raw_fd();
+            if dup2(fd, 2) == 0 {
+                let _ = std::fs::write(&stderr_path, b"");
+                std::mem::forget(f);
+            }
+        }
     }
     let (tx, rx) = mpsc::channel();
     if SEND.set(tx).is_err() {
