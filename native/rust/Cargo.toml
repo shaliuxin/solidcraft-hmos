@@ -1,6 +1,6 @@
 [package]
 name = "solidcraft-hmos"
-version = "0.66.0"
+version = "0.67.1"
 edition = "2021"
 license = "Apache-2.0"
 publish = false
@@ -48,5 +48,10 @@ ecolor        = { path = "../../../solidcraft/vendor/egui/crates/ecolor" }
 epaint        = { path = "../../../solidcraft/vendor/egui/crates/epaint" }
 epaint_default_fonts = { path = "../../../solidcraft/vendor/egui/crates/epaint_default_fonts" }
 wgpu-hal      = { path = "../../third_party/wgpu-hal-30.0.1" }
+# rquickjs-sys 0.15.0（craft-script 经 rquickjs 传递引入，0.67.1 起）只为 Linux/macOS/Windows-x64&arm64/wasm
+# 预生成平台绑定，没有 *-ohos 目标 → OHOS 编译在 include! 预生成绑定处报 couldn't find file。
+# gnu 与 musl 绑定逐字节相同（FFI 声明与 C 运行时无关），OHOS 同为 Linux aarch64/x86_64 C ABI，
+# 故把 gnu 绑定复制为 *-ohos 两份并整体 patch 到 third_party（与 wgpu-hal 同模式，树保持纯净）。
+rquickjs-sys  = { path = "../../third_party/rquickjs-sys-0.15.0" }
 
 [workspace]
