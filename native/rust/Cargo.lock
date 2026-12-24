@@ -1416,7 +1416,7 @@ dependencies = [
 
 [[package]]
 name = "craft-plugin"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "image",
  "naga",
@@ -1430,7 +1430,7 @@ dependencies = [
 
 [[package]]
 name = "craft-plugin-wasm"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cap-std",
  "craft-plugin",
@@ -1441,7 +1441,7 @@ dependencies = [
 
 [[package]]
 name = "craft-script"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "oxc_allocator",
  "oxc_ast",
@@ -2023,11 +2023,21 @@ dependencies = [
 
 [[package]]
 name = "ecolor"
+version = "0.37.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "31bcbef0d4263a63eb32c4834e5d711613035ce1333468e107d928923e21e6e2"
+dependencies = [
+ "bytemuck",
+ "emath 0.37.0",
+ "serde",
+]
+
+[[package]]
+name = "ecolor"
 version = "0.38.1"
 dependencies = [
  "bytemuck",
- "emath",
- "serde",
+ "emath 0.38.1",
 ]
 
 [[package]]
@@ -2057,18 +2067,37 @@ dependencies = [
 
 [[package]]
 name = "egui"
-version = "0.38.1"
+version = "0.37.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bec9144f49b7a28b5f395d3147e325b4fe3e77ba686eac11d1bdf0a7da3f375f"
 dependencies = [
  "accesskit",
  "ahash",
  "bitflags 2.13.2",
- "emath",
- "epaint",
+ "emath 0.37.0",
+ "epaint 0.37.0",
  "itertools 0.15.0",
  "log",
  "nohash-hasher",
  "profiling",
  "serde",
+ "smallvec",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "egui"
+version = "0.38.1"
+dependencies = [
+ "accesskit",
+ "ahash",
+ "bitflags 2.13.2",
+ "emath 0.38.1",
+ "epaint 0.38.1",
+ "itertools 0.15.0",
+ "log",
+ "nohash-hasher",
+ "profiling",
  "smallvec",
  "unicode-segmentation",
 ]
@@ -2080,8 +2109,8 @@ dependencies = [
  "ahash",
  "bytemuck",
  "document-features",
- "egui",
- "epaint",
+ "egui 0.38.1",
+ "epaint 0.38.1",
  "log",
  "profiling",
  "thiserror 2.0.21",
@@ -2093,13 +2122,15 @@ dependencies = [
 
 [[package]]
 name = "egui-winit"
-version = "0.38.1"
+version = "0.37.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e4e449f4c4a2a60c7ccb4ba7fa4078417bfe1f9ddc03b5e05ce75748e33a70de"
 dependencies = [
  "accesskit_winit",
  "arboard",
  "block2 0.6.2",
  "bytemuck",
- "egui",
+ "egui 0.37.0",
  "log",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
@@ -2148,10 +2179,19 @@ dependencies = [
 
 [[package]]
 name = "emath"
-version = "0.38.1"
+version = "0.37.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e73ce90f54750be8672c02be0743fe47530e6f251e066f0ee2869b59eb297af5"
 dependencies = [
  "bytemuck",
  "serde",
+]
+
+[[package]]
+name = "emath"
+version = "0.38.1"
+dependencies = [
+ "bytemuck",
 ]
 
 [[package]]
@@ -2220,12 +2260,38 @@ dependencies = [
 
 [[package]]
 name = "epaint"
+version = "0.37.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "97bac86ae3dde93fc3951e790951caea739ff39a6c89d909cdaf1d9278dbb1bd"
+dependencies = [
+ "ahash",
+ "bytemuck",
+ "ecolor 0.37.0",
+ "emath 0.37.0",
+ "font-types",
+ "harfrust 0.12.0",
+ "log",
+ "nohash-hasher",
+ "parking_lot",
+ "profiling",
+ "self_cell",
+ "serde",
+ "skrifa 0.44.0",
+ "smallvec",
+ "unicode-general-category",
+ "unicode-properties",
+ "unicode-segmentation",
+ "vello_cpu 0.2.0",
+]
+
+[[package]]
+name = "epaint"
 version = "0.38.1"
 dependencies = [
  "ahash",
  "bytemuck",
- "ecolor",
- "emath",
+ "ecolor 0.38.1",
+ "emath 0.38.1",
  "epaint_default_fonts",
  "font-types",
  "harfrust 0.15.0",
@@ -2234,13 +2300,12 @@ dependencies = [
  "parking_lot",
  "profiling",
  "self_cell",
- "serde",
- "skrifa",
+ "skrifa 0.49.0",
  "smallvec",
  "unicode-general-category",
  "unicode-properties",
  "unicode-segmentation",
- "vello_cpu",
+ "vello_cpu 0.4.0",
 ]
 
 [[package]]
@@ -2318,6 +2383,12 @@ checksum = "1e6853b52649d4ac5c0bd02320cddc5ba956bdb407c4b75a2c6b75bf51500f8c"
 dependencies = [
  "simd-adler32",
 ]
+
+[[package]]
+name = "fearless_simd"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b97b65636e5b9ef369943878ac74335ba1c55c1cb6adbf1e2c293c624248d693"
 
 [[package]]
 name = "fearless_simd"
@@ -2695,6 +2766,22 @@ dependencies = [
 
 [[package]]
 name = "glifo"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "282a26c1e23de04bdab3e34a21b6f877a479b96737792516b9b8b8f69b6661be"
+dependencies = [
+ "bytemuck",
+ "foldhash 0.2.0",
+ "hashbrown 0.17.2",
+ "log",
+ "peniko",
+ "skrifa 0.44.0",
+ "smallvec",
+ "vello_common 0.2.0",
+]
+
+[[package]]
+name = "glifo"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9ae2e3b09ea1cc45c994a405e4d4154901d4caa867d3e1be3a02be641f62fefa"
@@ -2704,9 +2791,9 @@ dependencies = [
  "hashbrown 0.17.2",
  "log",
  "peniko",
- "skrifa",
+ "skrifa 0.49.0",
  "smallvec",
- "vello_common",
+ "vello_common 0.4.0",
 ]
 
 [[package]]
@@ -5888,6 +5975,16 @@ checksum = "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256"
 
 [[package]]
 name = "skrifa"
+version = "0.44.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "819ab7d62b1d3e72d9d9dea5650bac30424f9111364bb94928dbf5ecad1baa68"
+dependencies = [
+ "bytemuck",
+ "read-fonts 0.41.0",
+]
+
+[[package]]
+name = "skrifa"
 version = "0.49.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a7459fb60888ad9a5f367dd293fa2fb9df142cb451aa6bfd6cd66a7d6a9b739d"
@@ -6260,14 +6357,14 @@ version = "0.1.0"
 
 [[package]]
 name = "solidcraft-bookmarks"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "sha2 0.10.9",
 ]
 
 [[package]]
 name = "solidcraft-cadmpeg"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6286,11 +6383,11 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-color"
-version = "0.70.0"
+version = "0.71.0"
 
 [[package]]
 name = "solidcraft-control"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "getrandom 0.3.4",
  "serde",
@@ -6299,9 +6396,9 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-control-egui"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
- "egui",
+ "egui 0.38.1",
  "image",
  "serde_json",
  "solidcraft-control",
@@ -6309,7 +6406,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-derive"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -6318,7 +6415,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-doc"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6356,7 +6453,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-dynamics"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "serde",
@@ -6367,7 +6464,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-engine"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "backtrace",
  "cad-geom",
@@ -6427,7 +6524,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-engine-app"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "solidcraft-engine",
  "solidcraft-engine-cam",
@@ -6435,7 +6532,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-engine-cam"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "serde_json",
  "solidcraft-engine",
@@ -6446,7 +6543,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-feature-cam"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "thiserror 2.0.21",
@@ -6454,7 +6551,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-feature-cell-grid"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6468,7 +6565,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-feature-contact"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6478,7 +6575,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-feature-drawing"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6490,7 +6587,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-feature-fabrication"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6504,7 +6601,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-feature-forms"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6517,7 +6614,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-feature-frames"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6530,7 +6627,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-feature-holes"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6543,7 +6640,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-feature-mesh-fit"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6557,7 +6654,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-feature-plastic"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6570,7 +6667,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-feature-route"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6579,7 +6676,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-feature-shaft-spline"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6592,7 +6689,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-feature-sheet-metal"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6604,7 +6701,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-feature-weld"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6622,7 +6719,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-format"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "crc32fast",
  "serde_json",
@@ -6632,7 +6729,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-geom"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-mesh",
@@ -6647,7 +6744,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-gpu"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "log",
@@ -6668,9 +6765,9 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-hmos"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
- "egui",
+ "egui 0.38.1",
  "egui-wgpu",
  "libc",
  "log",
@@ -6685,14 +6782,14 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-icon-svg"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "tiny-skia",
 ]
 
 [[package]]
 name = "solidcraft-image-orientation"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "image",
  "png",
@@ -6700,7 +6797,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-io"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6750,7 +6847,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-kernel"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6763,7 +6860,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-kernel-api"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-mesh",
@@ -6779,7 +6876,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-kernel-services"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-mesh",
@@ -6794,7 +6891,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-kernel-solidcore"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "flate2",
@@ -6823,9 +6920,9 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-look"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
- "egui",
+ "egui 0.38.1",
  "log",
  "solidcraft-color",
  "solidcraft-theme",
@@ -6835,7 +6932,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-math"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6850,7 +6947,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-panel-layout"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "schemars",
  "serde",
@@ -6860,7 +6957,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-profile"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "serde_json",
  "web-time",
@@ -6868,7 +6965,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-render"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-values",
  "image",
@@ -6890,7 +6987,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-sketch"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-values",
@@ -6907,7 +7004,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-smlib"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "log",
@@ -6922,16 +7019,16 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-space-mouse"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "solidcraft-theme"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
- "egui",
+ "egui 0.38.1",
  "serde",
  "serde_json",
  "solidcraft-color",
@@ -6939,14 +7036,14 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-ui-egui"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "arboard",
  "cad-geom",
  "cad-values",
  "craft-plugin",
  "ed25519-dalek",
- "egui",
+ "egui 0.38.1",
  "egui-wgpu",
  "flate2",
  "fontdb",
@@ -6995,7 +7092,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-ui-intent"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "schemars",
  "serde",
@@ -7005,13 +7102,14 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-ui-kit"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "arboard",
- "egui",
+ "egui 0.38.1",
  "egui-wgpu",
  "log",
  "muda",
+ "schemars",
  "serde",
  "serde_json",
  "solidcraft-color",
@@ -7020,6 +7118,7 @@ dependencies = [
  "solidcraft-space-mouse",
  "solidcraft-theme",
  "solidcraft-ui-intent",
+ "solidcraft-ui-kit-macros",
  "solidcraft-ui-registry",
  "solidcraft-ui-text",
  "solidcraft-viewport-egui",
@@ -7030,15 +7129,24 @@ dependencies = [
 ]
 
 [[package]]
-name = "solidcraft-ui-registry"
-version = "0.70.0"
+name = "solidcraft-ui-kit-macros"
+version = "0.71.0"
 dependencies = [
- "egui",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "solidcraft-ui-registry"
+version = "0.71.0"
+dependencies = [
+ "egui 0.38.1",
 ]
 
 [[package]]
 name = "solidcraft-ui-text"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "flate2",
  "log",
@@ -7049,7 +7157,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-ui-text-macros"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -7059,7 +7167,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-viewport"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "cad-mesh",
@@ -7072,9 +7180,9 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-viewport-egui"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
- "egui",
+ "egui 0.38.1",
  "egui-wgpu",
  "log",
  "solidcraft-viewport-gpu",
@@ -7083,7 +7191,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-viewport-gpu"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-mesh",
  "cad-values",
@@ -7098,7 +7206,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-views"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "schemars",
  "serde",
@@ -7108,7 +7216,7 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-weld-curved"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
  "cad-geom",
  "solidcraft-geom",
@@ -7118,9 +7226,9 @@ dependencies = [
 
 [[package]]
 name = "solidcraft-window-gpu"
-version = "0.70.0"
+version = "0.71.0"
 dependencies = [
- "egui",
+ "egui 0.38.1",
  "egui-wgpu",
  "egui-winit",
  "log",
@@ -7815,12 +7923,27 @@ dependencies = [
 
 [[package]]
 name = "vello_common"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bbb2141a2bca6e6d598e471fd4d1d7eed8e020aad6a28187edda07f091a325dd"
+dependencies = [
+ "bytemuck",
+ "fearless_simd 0.4.1",
+ "guillotiere",
+ "log",
+ "peniko",
+ "smallvec",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "vello_common"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6d9447018538224861c1bd825471dcc67ffa973c97de666bf6296b72dbb2f166"
 dependencies = [
  "bytemuck",
- "fearless_simd",
+ "fearless_simd 1.4.0",
  "fearless_simd_macros",
  "guillotiere",
  "log",
@@ -7831,16 +7954,28 @@ dependencies = [
 
 [[package]]
 name = "vello_cpu"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ace506ca414548966fcf3c283be94eb1cad8254de488791ee698bf438b0890a9"
+dependencies = [
+ "bytemuck",
+ "glifo 0.3.0",
+ "hashbrown 0.17.2",
+ "vello_common 0.2.0",
+]
+
+[[package]]
+name = "vello_cpu"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d6b3db720c5d3aa8783cb1c042d8a77142df70bd0f742dc9005f6d6efe33ebf"
 dependencies = [
  "bytemuck",
- "fearless_simd",
+ "fearless_simd 1.4.0",
  "fearless_simd_macros",
- "glifo",
+ "glifo 0.5.0",
  "hashbrown 0.17.2",
- "vello_common",
+ "vello_common 0.4.0",
 ]
 
 [[package]]
@@ -9511,6 +9646,10 @@ dependencies = [
  "syn 3.0.10",
  "winnow 1.0.5",
 ]
+
+[[patch.unused]]
+name = "egui-winit"
+version = "0.38.1"
 
 [[patch.unused]]
 name = "egui_glow"
