@@ -35,3 +35,7 @@ cur_pid.txt
 
 # On-device STEP import smoke-test scratch (never commit)
 sc_test.step
+
+# 交付产物 JSON（不属于源码）
+upload_*_resp.json
+rel_*_*.json
