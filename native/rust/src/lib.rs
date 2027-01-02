@@ -398,6 +398,8 @@ unsafe extern "C" {
 
 #[cfg(target_env = "ohos")]
 fn worker(config: Config, rx: mpsc::Receiver<Message>) {
+    // 0.80.0：命令族拆到 crates/engine-*，首次命令查找前必须 install（上游 run() 首行同序）。
+    solidcraft_engine_app::install();
     bridge::notify(0, "stage", "Rust worker entered", &[]);
     let ctx = egui::Context::default();
     if let Err(e) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {

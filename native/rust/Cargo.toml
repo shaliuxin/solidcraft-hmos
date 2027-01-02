@@ -1,6 +1,6 @@
 [package]
 name = "solidcraft-hmos"
-version = "0.79.0"
+version = "0.80.0"
 edition = "2021"
 license = "Apache-2.0"
 publish = false
@@ -18,6 +18,10 @@ solidcraft-ui-egui = { path = "../../../solidcraft/crates/ui-egui" }
 # 由 solidcraft-smlib 引入，全仓无 git 依赖），已默认编入引擎（kernel -> smlib），
 # 不再需要独立 feature，也不再需要 C++ 交叉编译。
 solidcraft-engine = { path = "../../../solidcraft/crates/engine" }
+# 0.80.0 起上游把命令族拆到 crates/engine-*：engine-app 的 install() 注册 "cam" 族，
+# 引擎在首次命令查找时若未 install 即 panic（cmd/mod.rs:1116）。出货程序 run() 首行即调用，
+# 移植层 worker() 同步首行调用（与上游 apps/solidcraft/src/lib.rs:2034 同序）。
+solidcraft-engine-app = { path = "../../../solidcraft/crates/engine-app" }
 # 0.70.0 起上游把 egui 全家桶升到 0.38（vendor/egui workspace version 0.38.1）。
 # 直接依赖必须同步 0.38，否则 [patch.crates-io] 的版本要求不匹配、cargo 会另拉
 # crates.io egui 0.37 与 vendored 0.38 并存 -> E0308 类型身份分裂（0.70.0 实撞）。
